@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.core.security import check_password_strength
+
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -20,11 +22,7 @@ class UserCreate(BaseModel):
     @field_validator("password")
     @classmethod
     def _strength(cls, v: str) -> str:
-        classes = sum([any(c.islower() for c in v), any(c.isupper() for c in v),
-                       any(c.isdigit() for c in v), any(not c.isalnum() for c in v)])
-        if classes < 3:
-            raise ValueError("Password must mix at least 3 of: lower, upper, digit, symbol")
-        return v
+        return check_password_strength(v)
 
 
 class UserOut(BaseModel):

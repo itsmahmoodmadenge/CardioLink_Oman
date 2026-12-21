@@ -94,3 +94,13 @@ def verify_totp(secret: str, code: str, last_step: int | None) -> int | None:
                 return None  # replayed code
             return step
     return None
+
+
+def check_password_strength(v: str) -> str:
+    """Policy (pending hospital confirmation, D-11): >=12 chars and 3 of 4 character classes."""
+    classes = sum([any(c.islower() for c in v), any(c.isupper() for c in v),
+                   any(c.isdigit() for c in v), any(not c.isalnum() for c in v)])
+    if len(v) < 12 or classes < 3:
+        raise ValueError("Password must be at least 12 characters and mix at least 3 of: "
+                         "lower, upper, digit, symbol")
+    return v

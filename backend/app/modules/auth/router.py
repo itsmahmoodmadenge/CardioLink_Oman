@@ -9,6 +9,7 @@ from app.modules.auth.schemas import (
     MfaEnrollRequest,
     MfaEnrollResponse,
     MfaVerifyRequest,
+    PasswordChangeRequest,
     RefreshRequest,
     TokenPair,
 )
@@ -53,3 +54,10 @@ def logout(body: RefreshRequest, request: Request, db: DbSession,
 @router.get("/me", response_model=UserOut)
 def me(db: DbSession, user: CurrentUser = Depends(get_current_user)) -> UserOut:
     return UserOut.model_validate(get_user_for_self(db, user))
+
+
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(body: PasswordChangeRequest, request: Request, db: DbSession,
+                    user: CurrentUser = Depends(get_current_user)) -> None:
+    """Change own password. All refresh sessions are revoked; log in again everywhere."""
+    service.change_password(db, user.id, body.current_password, body.new_password, request)

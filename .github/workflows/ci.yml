@@ -17,6 +17,8 @@ jobs:
           --health-cmd "pg_isready -U cardiolink" --health-interval 5s --health-retries 10
     env:
       CARDIOLINK_DATABASE_URL: postgresql+psycopg://cardiolink:cardiolink_dev@localhost:5432/cardiolink_test
+      CARDIOLINK_TEST_APP_ROLE: cardiolink_app_ci
+      CARDIOLINK_TEST_APP_ROLE_PASSWORD: ci_only_app_role_pw
     defaults:
       run:
         working-directory: backend
@@ -25,6 +27,15 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -r requirements.lock
+      - name: Create least-privilege app role (admin step in real deployments)
+        env: {PGPASSWORD: cardiolink_dev}
+        run: >
+          psql -h localhost -U cardiolink -d cardiolink_test -v ON_ERROR_STOP=1
+          -v app_role="$CARDIOLINK_TEST_APP_ROLE" -v app_password="$CARDIOLINK_TEST_APP_ROLE_PASSWORD"
+          -f ../infrastructure/sql/create_app_role.sql
       - run: ruff check app tests alembic
       - run: mypy app
-      - run: python -m pytest -q -p no:warnings
+      - run: python -m pytest -q -p no:warnings --cov --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: coverage-xml, path: backend/coverage.xml}

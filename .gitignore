@@ -22,3 +22,4 @@ mobile/build/
 data/
 uploads/
 *.pdf
+coverage.xml

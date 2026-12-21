@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
 
     database_url: str = "postgresql+psycopg://cardiolink:cardiolink_dev@localhost:5432/cardiolink"
+    # Schema-owner connection for migrations and grants. Falls back to database_url (local dev).
+    migration_database_url: str | None = None
+    # Least-privilege runtime role that receives grants after migrations (None = single role).
+    app_db_role: str | None = None
 
     # Secrets. Never commit real values. In production these come from a secrets manager.
     jwt_secret: SecretStr = Field(default=SecretStr("dev-only-change-me-dev-only-change-me"))

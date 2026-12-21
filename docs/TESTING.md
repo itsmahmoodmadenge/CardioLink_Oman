@@ -21,7 +21,7 @@ cd backend && ../.venv/bin/python -m pytest -q -k tenant   # subset
 ```
 Override the DB with `CARDIOLINK_DATABASE_URL`. The suite **drops and recreates** the `public` schema of that database, so never point it at real data.
 
-## 3. Sprint 1 test inventory (49 tests)
+## 3. Sprint 1 test inventory (54 tests, 95% line coverage, CI gate 90%)
 | File | Covers |
 |---|---|
 | test_health.py | /health, /ready, OpenAPI, security headers, 401 for unauthenticated |
@@ -31,6 +31,8 @@ Override the DB with `CARDIOLINK_DATABASE_URL`. The suite **drops and recreates*
 | test_patients.py | Registration, encryption at rest, masking, duplicate MRN/NID, validation (no value echo), EN/AR search, NID exact search, pagination, **cross-hospital isolation**, platform admin denied, doctor assignment rules, audit without PHI, **no PHI in logs** |
 | test_devices.py | Registration and patient link, one active generator (service + DB index), leads, explant/replace, duplicate serial across hospitals, assign flow, serial search, **cross-hospital isolation**, validation, catalogue permissions |
 | test_audit.py | Append-only trigger (UPDATE/DELETE/TRUNCATE), denial auditing, hospital-scoped audit reads |
+| test_db_roles.py | Runtime role cannot UPDATE/DELETE audit logs, TRUNCATE, run DDL or touch `alembic_version` (needs `CARDIOLINK_TEST_APP_ROLE`; CI provisions it) |
+| test_misc_admin.py | Password change (policy, revokes sessions), hospital update permissions, manufacturer catalogue |
 
 ## 4. Rules
 - Every new endpoint ships with: happy path, permission denial, cross-hospital 404, and validation tests.

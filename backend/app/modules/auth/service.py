@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core import crypto
 from app.core.config import get_settings
 from app.core.db import utcnow
-from app.core.errors import TooManyRequests, Unauthorized
+from app.core.errors import TooManyRequests, Unauthorized, ValidationFailed
 from app.core.rate_limit import login_limiter
 from app.core.security import (
     create_token,
@@ -198,3 +198,21 @@ def logout(db: Session, refresh_token: str, user_id: uuid.UUID, request: Request
     if session and session.revoked_at is None:
         session.revoked_at = utcnow()
     audit.record(db, "auth.logout", actor_user_id=user_id, request=request)
+
+
+def change_password(db: Session, user_id: uuid.UUID, current_password: str, new_password: str,
+                    request: Request) -> None:
+    """Change own password. Revokes every refresh session so other devices must log in again."""
+    user = db.get(User, user_id)
+    if user is None or not verify_password(current_password, user.password_hash):
+        audit.record_independent("auth.password_change", outcome="failure",
+                                 actor_user_id=user_id, request=request)
+        raise Unauthorized("Current password is incorrect")
+    if verify_password(new_password, user.password_hash):
+        raise ValidationFailed("New password must differ from the current password")
+    user.password_hash = hash_password(new_password)
+    db.execute(update(UserSession).where(UserSession.user_id == user.id,
+                                         UserSession.revoked_at.is_(None))
+               .values(revoked_at=utcnow()))
+    audit.record(db, "auth.password_change", actor_user_id=user.id, actor_role=user.role,
+                 hospital_id=user.hospital_id, request=request)
