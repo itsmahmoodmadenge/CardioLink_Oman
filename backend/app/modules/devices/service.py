@@ -22,8 +22,8 @@ from app.modules.devices.schemas import (
     DeviceOut,
     ManufacturerCreate,
 )
+from app.modules.patients.service import access_basis, assigned_patient_ids, is_care_team_restricted
 from app.modules.patients.service import access_clause as patient_access_clause
-from app.modules.patients.service import assigned_patient_ids, is_care_team_restricted
 
 SERIAL_CTX = "devices.serial_number"
 
@@ -203,7 +203,8 @@ def list_devices(db: Session, actor: CurrentUser, request: Request,
 def read_device(db: Session, actor: CurrentUser, device_id: uuid.UUID,
                 request: Request) -> Device:
     d = get_scoped(db, actor, device_id)
-    _audit(db, "device.read", actor, d.id, request)
+    _audit(db, "device.read", actor, d.id, request,
+           access=access_basis(db, actor, d.patient_id) if d.patient_id else "stock_device")
     return d
 
 

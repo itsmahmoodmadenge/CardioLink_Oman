@@ -65,6 +65,7 @@ Rule: a module calls another module only through its `service.py` public functio
 - Requests for another tenant's resource return **404**, not 403, so IDs from other hospitals cannot be probed.
 - `platform_admin` has no hospital scope and no patient/device permissions at all.
 - **Care-team access (D-08, ADR-0007):** physicians and nurses see only patients on whose care team they are (`patient_doctors`), and only those patients' devices (plus unassigned stock devices, which carry no PHI). Hospital admins see the whole hospital registry and manage care teams. A clinician who registers a patient joins the care team automatically.
+- **Break-glass (D-15, ADR-0008):** a physician outside the care team can get up to 4 hours of access by giving a reason. Reads during that time are audited with `access=break_glass`, and every grant waits in the hospital admin's review queue.
 - Phase 4 adds PostgreSQL row-level security as a second, independent layer (D-05).
 
 ### 3.2 Authentication (ADR-0003)

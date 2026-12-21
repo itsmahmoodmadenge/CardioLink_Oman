@@ -18,7 +18,8 @@
 - [x] Sprint review document
 - [ ] Password reset (needs verified channel, Phase 2)
 - [x] Apply D-06 (encrypt names/DOB) and D-08 (care-team access)
-- [ ] Break-glass access design (D-15)
+- [x] Break-glass access (D-15)
+- [ ] Admin alerts for new break-glass grants (with Phase 2 notifications)
 - [ ] Sprint demo + retro with the team
 - [ ] Clinical lead review of permission matrix (D-08)
 

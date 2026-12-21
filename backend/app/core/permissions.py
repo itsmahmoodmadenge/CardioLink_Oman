@@ -28,6 +28,8 @@ class Perm(StrEnum):
     DEVICE_READ = "device:read"
     DEVICE_UPDATE = "device:update"
     AUDIT_READ_OWN_HOSPITAL = "audit:read_own_hospital"
+    BREAK_GLASS_REQUEST = "break_glass:request"
+    BREAK_GLASS_REVIEW = "break_glass:review"
 
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Perm]] = {
@@ -41,12 +43,12 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Perm]] = {
         Perm.HOSPITAL_READ_OWN, Perm.USER_CREATE_STAFF, Perm.USER_READ, Perm.USER_DEACTIVATE,
         Perm.PATIENT_CREATE, Perm.PATIENT_READ, Perm.PATIENT_UPDATE, Perm.PATIENT_MANAGE_CARE_TEAM,
         Perm.CATALOG_READ, Perm.DEVICE_CREATE, Perm.DEVICE_READ, Perm.DEVICE_UPDATE,
-        Perm.AUDIT_READ_OWN_HOSPITAL,
+        Perm.AUDIT_READ_OWN_HOSPITAL, Perm.BREAK_GLASS_REVIEW,
     }),
     Role.PHYSICIAN: frozenset({
         Perm.HOSPITAL_READ_OWN, Perm.USER_READ, Perm.PATIENT_CREATE, Perm.PATIENT_READ,
         Perm.PATIENT_UPDATE, Perm.PATIENT_MANAGE_CARE_TEAM, Perm.CATALOG_READ,
-        Perm.DEVICE_CREATE, Perm.DEVICE_READ, Perm.DEVICE_UPDATE,
+        Perm.DEVICE_CREATE, Perm.DEVICE_READ, Perm.DEVICE_UPDATE, Perm.BREAK_GLASS_REQUEST,
     }),
     Role.NURSE: frozenset({
         Perm.HOSPITAL_READ_OWN, Perm.PATIENT_CREATE, Perm.PATIENT_READ, Perm.PATIENT_UPDATE,

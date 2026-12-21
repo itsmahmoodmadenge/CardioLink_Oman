@@ -63,6 +63,14 @@ Base path `/api/v1`. The live, authoritative contract is the generated OpenAPI d
 | POST | /devices/{id}/assign | device:update | link unassigned device to patient |
 | POST | /devices/{id}/explant | device:update | `{explant_date, status}` |
 
+### Emergency access (break-glass)
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| POST | /break-glass | break_glass:request (physician) | `{patient_id \| mrn, reason_category, reason (≥20 chars), duration_minutes ≤240}` |
+| GET | /break-glass?pending_review= | physician (own) or hospital admin (all) | admin review queue with `pending_review=true` |
+| POST | /break-glass/{id}/end | holder | ends access early |
+| POST | /break-glass/{id}/review | break_glass:review (hospital admin) | `{outcome: appropriate\|inappropriate, note}`; inappropriate ends access; cannot review own |
+
 ### Audit and ops
 | Method | Path | Permission |
 |---|---|---|
@@ -83,6 +91,7 @@ Base path `/api/v1`. The live, authoritative contract is the generated OpenAPI d
 | catalogue read / manage | ✓/✓ | ✓/ | ✓/ | ✓/ |
 | device create/read/update | | ✓ (whole hospital) | ✓ (care-team patients + unassigned stock) | ✓ (same) |
 | audit read (own hospital) | | ✓ | | |
+| break-glass request / review | | / ✓ | ✓ / | |
 
 Matrix is code in `backend/app/core/permissions.py`; care-team scoping is in `patients/service.py` (`access_clause`).
 
