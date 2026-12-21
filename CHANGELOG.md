@@ -1,0 +1,21 @@
+# Changelog
+
+Format: Keep a Changelog. Versions follow SemVer.
+
+## [0.1.0] - 2026-12-21 (Sprint 1 foundation)
+### Added
+- Repository structure, `.gitignore`, `.env.example`, dev scripts, docker-compose, CI workflow.
+- Documentation: SRS, architecture, database + ERD, API, security, integration, clinical
+  safety, testing, roadmap with open decisions and dependencies, Sprint 1 plan, ADR-0001..0005.
+- Backend (FastAPI modular monolith): settings with production safety checks, per-request
+  transactions committed before response, RFC 9457 errors, structured PHI-redacting logs,
+  request IDs, security headers, `/health`, `/ready`.
+- Schema for all 17 tables (incl. `user_sessions`), initial Alembic migration, append-only
+  audit triggers.
+- Authentication: Argon2id, mandatory TOTP MFA for clinical roles with replay protection,
+  JWT access tokens, rotating refresh sessions with reuse detection, lockout, rate limiting.
+- Users/roles, hospitals, patients (encrypted national ID/phone, EN/AR search, physician
+  assignment), device catalogue, devices (encrypted serial, link/assign/explant, one active
+  generator per patient), hospital audit log query.
+- DEMO seed data (fictional; manufacturer integrations marked PENDING).
+- 49 automated tests on PostgreSQL; ruff and mypy --strict clean.

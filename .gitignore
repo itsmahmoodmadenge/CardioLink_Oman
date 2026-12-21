@@ -1,0 +1,24 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+node_modules/
+.next/
+build/
+dist/
+*.log
+.DS_Store
+# Flutter
+mobile/.dart_tool/
+mobile/build/
+# Never commit real data exports or uploaded reports
+data/
+uploads/
+*.pdf

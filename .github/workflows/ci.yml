@@ -1,0 +1,30 @@
+name: backend-ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cardiolink
+          POSTGRES_PASSWORD: cardiolink_dev
+          POSTGRES_DB: cardiolink_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cardiolink" --health-interval 5s --health-retries 10
+    env:
+      CARDIOLINK_DATABASE_URL: postgresql+psycopg://cardiolink:cardiolink_dev@localhost:5432/cardiolink_test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.lock
+      - run: ruff check app tests alembic
+      - run: mypy app
+      - run: python -m pytest -q -p no:warnings

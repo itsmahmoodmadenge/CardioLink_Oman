@@ -1,0 +1,20 @@
+"""Import every model so Alembic autogenerate and the mapper registry see them."""
+
+from app.models.audit import AuditLog
+from app.models.clinical import Appointment, Consent, Patient, PatientDoctor
+from app.models.devices import Device, DeviceModel, Manufacturer
+from app.models.identity import Hospital, User, UserSession
+from app.models.reports import (
+                                DeviceEvent,
+                                DeviceMeasurement,
+                                DeviceReport,
+                                IntegrationConnection,
+                                ReportReview,
+                                Transmission,
+)
+
+__all__ = [
+    "Appointment", "AuditLog", "Consent", "Device", "DeviceEvent", "DeviceMeasurement",
+    "DeviceModel", "DeviceReport", "Hospital", "IntegrationConnection", "Manufacturer",
+    "Patient", "PatientDoctor", "ReportReview", "Transmission", "User", "UserSession",
+]
