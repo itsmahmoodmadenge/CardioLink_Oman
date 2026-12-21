@@ -10,8 +10,10 @@ model below is FICTIONAL and labelled DEMO. No real model numbers, no real patie
 import os
 import sys
 from datetime import date
+from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.core import crypto
 from app.core.config import get_settings
@@ -48,7 +50,7 @@ PATIENTS = [  # Fictional names; national IDs use the reserved DEMO prefix 99.
 ]
 
 
-def _get_or_create(db, model, lookup: dict, **values):  # type: ignore[no-untyped-def]
+def _get_or_create(db: Session, model: Any, lookup: dict[str, Any], **values: Any) -> Any:
     obj = db.scalar(select(model).filter_by(**lookup))
     if obj is None:
         obj = model(**lookup, **values)
@@ -90,6 +92,7 @@ def main() -> None:
                                is_demo=True)
             doctor = db.scalar(select(User).where(
                 User.email == f"physician.{slug}@demo.example.org"))
+            assert doctor is not None
             mfr_codes = list(models)
             for p_idx, (mrn, fn, ln, fn_ar, ln_ar, dob, sex, nid) in enumerate(PATIENTS):
                 nid_h = f"{nid[:-1]}{h_idx}{nid[-1]}"
