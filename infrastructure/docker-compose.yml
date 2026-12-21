@@ -7,6 +7,7 @@ services:
       POSTGRES_USER: cardiolink
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cardiolink_dev}
       POSTGRES_DB: cardiolink
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-cardiolink_app_dev}
     ports: ["5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data, ./initdb:/docker-entrypoint-initdb.d:ro, ./sql:/sql:ro]
     healthcheck:
