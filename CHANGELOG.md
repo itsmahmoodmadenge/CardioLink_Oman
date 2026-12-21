@@ -2,6 +2,14 @@
 
 Format: Keep a Changelog. Versions follow SemVer.
 
+## [0.3.0] - 2026-12-21 (break-glass access, D-15)
+### Added
+- Emergency access: `POST /break-glass` (physicians; reason required; up to 4 hours),
+  `POST /break-glass/{id}/end`, `GET /break-glass` (admin review queue), and
+  `POST /break-glass/{id}/review` (inappropriate ends access). Reads during a grant are
+  audited with `access=break_glass`; the reason is encrypted and kept out of the audit log.
+- Migration 0003 (`break_glass_grants`), ADR-0008. Tests: 61.
+
 ## [0.2.0] - 2026-12-21 (privacy decisions D-06, D-08)
 ### Changed
 - Patient names (EN/AR) and date of birth are now encrypted. Name search matches whole words

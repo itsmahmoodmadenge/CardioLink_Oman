@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core import crypto
 from app.core.deps import CurrentUser
 from app.core.errors import Conflict, NotFound, ValidationFailed
-from app.models.clinical import Patient, PatientDoctor, PatientSearchToken
+from app.models.clinical import BreakGlassGrant, Patient, PatientDoctor, PatientSearchToken
 from app.models.enums import Role
 from app.models.identity import Hospital, User
 from app.modules.audit import service as audit
@@ -53,8 +53,29 @@ def is_care_team_restricted(actor: CurrentUser) -> bool:
     return actor.role in CARE_TEAM_ROLES
 
 
-def assigned_patient_ids(actor: CurrentUser):  # type: ignore[no-untyped-def]
+def care_team_patient_ids(actor: CurrentUser):  # type: ignore[no-untyped-def]
     return select(PatientDoctor.patient_id).where(PatientDoctor.staff_user_id == actor.id)
+
+
+def active_grant_patient_ids(actor: CurrentUser):  # type: ignore[no-untyped-def]
+    """Patients this clinician holds an unexpired, un-ended break-glass grant for (D-15)."""
+    return select(BreakGlassGrant.patient_id).where(
+        BreakGlassGrant.user_id == actor.id, BreakGlassGrant.hospital_id == actor.hospital_id,
+        BreakGlassGrant.ended_at.is_(None), BreakGlassGrant.expires_at > func.now())
+
+
+def assigned_patient_ids(actor: CurrentUser):  # type: ignore[no-untyped-def]
+    """Patients a care-team-restricted clinician may access: care team + break-glass."""
+    return care_team_patient_ids(actor).union(active_grant_patient_ids(actor))
+
+
+def access_basis(db: Session, actor: CurrentUser, patient_id: uuid.UUID) -> str:
+    """Why the actor can see this patient, recorded in the audit log."""
+    if not is_care_team_restricted(actor):
+        return "hospital_admin"
+    on_team = db.scalar(care_team_patient_ids(actor).where(
+        PatientDoctor.patient_id == patient_id))
+    return "care_team" if on_team else "break_glass"
 
 
 def access_clause(actor: CurrentUser) -> ColumnElement[bool]:
@@ -212,7 +233,7 @@ def search_patients(db: Session, actor: CurrentUser, request: Request, q: str | 
 def read_patient(db: Session, actor: CurrentUser, patient_id: uuid.UUID,
                  request: Request) -> Patient:
     p = get_scoped(db, actor, patient_id)
-    _audit(db, "patient.read", actor, p.id, request)
+    _audit(db, "patient.read", actor, p.id, request, access=access_basis(db, actor, p.id))
     return p
 
 
@@ -243,7 +264,8 @@ def update_patient(db: Session, actor: CurrentUser, patient_id: uuid.UUID, data:
         _set_names(db, p, names)
     for k, v in changes.items():
         setattr(p, k, v)
-    _audit(db, "patient.update", actor, p.id, request, fields=fields)
+    _audit(db, "patient.update", actor, p.id, request, fields=fields,
+           access=access_basis(db, actor, p.id))
     db.flush()
     db.refresh(p)
     return p

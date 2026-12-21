@@ -29,8 +29,8 @@ AI module: interface stub in Phase 3, synthetic-data experiments only; no real-d
 | D-12 | Patient identity verification for app onboarding | Hospital + legal | Hospital-issued invite code (Phase 2) |
 | D-13 | Push notification provider and PHI-free payload policy | Product | No PHI in push payloads |
 | D-14 | Which hospitals pilot, and their EHR/HIS integration needs | Business | None |
-| D-15 | Break-glass access for urgent care of a patient not on the clinician's care team (reason prompt, time limit, extra audit, admin review) | Clinical lead + product | Not available; a hospital admin or care-team physician must add the clinician |
-| D-16 | Should hospital admins keep full registry access, or see demographics only | Product owner | Full access (needed to manage care teams) |
+| D-15 | Break-glass access for urgent care of a patient not on the clinician's care team | Product owner | **Decided 2026-12-21:** physicians only; reason required; up to 4 hours; every use audited and queued for hospital admin review; inappropriate review ends access (ADR-0008). Push/email alerts to admins come with notifications in Phase 2 |
+| D-16 | Should hospital admins keep full registry access, or see demographics only | Product owner | **Decided 2026-12-21:** admins keep whole-hospital access |
 
 ## 3. External dependencies
 

@@ -24,6 +24,8 @@ erDiagram
   patients ||--o{ patient_doctors : "care team"
   users ||--o{ patient_doctors : "staff member"
   patients ||--o{ patient_search_tokens : "name index"
+  patients ||--o{ break_glass_grants : "emergency access"
+  users ||--o{ break_glass_grants : "requested by"
   manufacturers ||--o{ device_models : makes
   device_models ||--o{ devices : "instance of"
   manufacturers ||--o{ devices : "serial namespace"
@@ -174,6 +176,7 @@ erDiagram
 | consents | Versioned consent records | index (patient, type) | Phase 2 |
 | appointments | Follow-ups | index (hospital, scheduled_at) | Phase 2 |
 | integration_connections | Per hospital × manufacturer × source type | unique scope; CHECK status | Phase 3 |
+| break_glass_grants | Emergency access grants (reason encrypted, expiry, review outcome) | partial index: review queue per hospital; index (user, patient, expires_at) | Sprint 1 |
 | audit_logs | Append-only audit | triggers block UPDATE/DELETE/TRUNCATE; no FKs so history survives | Sprint 1 |
 
 ## 4. Duplicate report handling (Phase 2 design, constraints in place now)

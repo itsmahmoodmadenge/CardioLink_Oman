@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     login_lockout_seconds: int = 900
     login_rate_limit_per_minute: int = 10
 
+    # Break-glass emergency access (D-15): maximum grant length and minimum reason length.
+    break_glass_max_minutes: int = 240
+    break_glass_min_reason_chars: int = 20
+
     cors_origins: list[str] = []
     log_level: str = "INFO"
 

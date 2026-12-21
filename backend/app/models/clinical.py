@@ -157,3 +157,40 @@ class Appointment(UUIDPk, Timestamps, Base):
     notes_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
     is_demo: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     location: Mapped[str | None] = mapped_column(Text)
+
+
+class BreakGlassGrant(UUIDPk, Base):
+    """Time-limited emergency access to a patient outside the clinician's care team (D-15).
+
+    Every grant is audited and stays in the hospital admin's review queue until reviewed.
+    The free-text reason may contain clinical detail, so it is encrypted.
+    """
+
+    __tablename__ = "break_glass_grants"
+    __table_args__ = (
+        CheckConstraint("reason_category IN ('emergency', 'urgent_care', 'covering_colleague', "
+                        "'other')", name="reason_category_valid"),
+        CheckConstraint("review_outcome IS NULL OR review_outcome IN "
+                        "('appropriate', 'inappropriate')", name="review_outcome_valid"),
+        CheckConstraint("expires_at > granted_at", name="expires_after_granted"),
+        Index("ix_break_glass_grants_user_patient", "user_id", "patient_id", "expires_at"),
+        Index("ix_break_glass_grants_review_queue", "hospital_id",
+              postgresql_where=text("reviewed_at IS NULL")),
+    )
+
+    hospital_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("hospitals.id", ondelete="RESTRICT"), nullable=False)
+    patient_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("patients.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    reason_category: Mapped[str] = mapped_column(String(32), nullable=False)
+    reason_enc: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    review_outcome: Mapped[str | None] = mapped_column(String(16))
+    review_note_enc: Mapped[bytes | None] = mapped_column(LargeBinary)

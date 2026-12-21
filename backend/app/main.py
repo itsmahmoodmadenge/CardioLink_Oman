@@ -15,6 +15,7 @@ from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
+from app.modules.break_glass.router import router as break_glass_router
 from app.modules.devices.router import catalog_router
 from app.modules.devices.router import router as devices_router
 from app.modules.hospitals.router import router as hospitals_router
@@ -82,7 +83,7 @@ def create_app() -> FastAPI:
 
     prefix = settings.api_prefix
     for r in (auth_router, users_router, hospitals_router, patients_router, catalog_router,
-              devices_router, audit_router):
+              devices_router, break_glass_router, audit_router):
         app.include_router(r, prefix=prefix)
     return app
 
