@@ -6,7 +6,7 @@ Version 0.1 · 2026-12-21. This is an engineering design, not a compliance certi
 
 | Asset | Main threats | Controls (✓ implemented in Sprint 1, ◻ planned) |
 |---|---|---|
-| Patient identity and clinical data | Cross-tenant access, insider browsing, DB theft, log leakage | ✓ tenant scoping + 404 on foreign IDs; ✓ audit of every read/write; ✓ field encryption of national ID/phone/serial; ✓ PHI-free logs (tested); ◻ RLS; ◻ volume encryption in hosting |
+| Patient identity and clinical data | Cross-tenant access, insider browsing, DB theft, log leakage | ✓ tenant scoping + 404 on foreign IDs; ✓ audit of every read/write; ✓ field encryption of names, DOB, national ID, phone, serial; ✓ care-team-only access for clinicians; ✓ PHI-free logs (tested); ◻ RLS; ◻ volume encryption in hosting |
 | Clinical accounts | Credential stuffing, phishing, session theft | ✓ Argon2id; ✓ mandatory TOTP MFA for clinical roles; ✓ lockout + rate limit; ✓ 15-min access tokens; ✓ rotating refresh with reuse detection; ✓ immediate deactivation; ◻ hospital SSO; ◻ WebAuthn |
 | Audit trail | Tampering to hide access | ✓ DB triggers block UPDATE/DELETE/TRUNCATE; ✓ runtime role has no UPDATE/DELETE grant; ◻ export to WORM storage |
 | Vendor credentials (future) | Leakage, misuse | ✓ schema stores only a secret *reference*; ◻ secrets manager; ◻ per-connection scopes |

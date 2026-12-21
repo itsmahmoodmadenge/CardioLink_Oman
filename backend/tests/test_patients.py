@@ -102,29 +102,111 @@ def test_update_patient(client: TestClient, two_hospitals) -> None:  # type: ign
     assert r.json()["preferred_language"] == "en"
 
 
-def test_assign_doctor(client: TestClient, two_hospitals) -> None:  # type: ignore[no-untyped-def]
+def test_care_team_management(client: TestClient, two_hospitals) -> None:  # type: ignore[no-untyped-def]
     a_id, b_id = two_hospitals
     nurse = actor(client, "nurse", a_id)
     doc_a1, doc_a2 = actor(client, "physician", a_id), actor(client, "physician", a_id)
     doc_b = actor(client, "physician", b_id)
+    ha = actor(client, "hospital_admin", a_id)
     pid = register(client, nurse.headers).json()["id"]
-    # Nurses cannot assign physicians.
-    assert client.post(f"{API}/patients/{pid}/doctors", headers=nurse.headers, json={
-        "physician_id": str(doc_a1.user_id)}).status_code == 403
-    r = client.post(f"{API}/patients/{pid}/doctors", headers=doc_a1.headers, json={
-        "physician_id": str(doc_a1.user_id), "is_primary": True})
-    assert r.status_code == 200 and r.json()["doctors"][0]["is_primary"]
-    r = client.post(f"{API}/patients/{pid}/doctors", headers=doc_a1.headers, json={
-        "physician_id": str(doc_a2.user_id), "is_primary": True})
-    primaries = [d for d in r.json()["doctors"] if d["is_primary"]]
-    assert len(r.json()["doctors"]) == 2 and len(primaries) == 1
-    assert primaries[0]["physician_id"] == str(doc_a2.user_id)
-    # Physician from another hospital cannot be assigned.
-    assert client.post(f"{API}/patients/{pid}/doctors", headers=doc_a1.headers, json={
-        "physician_id": str(doc_b.user_id)}).status_code == 422
-    # Nurse is not a physician.
-    assert client.post(f"{API}/patients/{pid}/doctors", headers=doc_a1.headers, json={
-        "physician_id": str(nurse.user_id)}).status_code == 422
+    url = f"{API}/patients/{pid}/care-team"
+    # Nurses cannot change the care team, even for their own patient.
+    assert client.post(url, headers=nurse.headers, json={
+        "staff_user_id": str(doc_a1.user_id)}).status_code == 403
+    # A physician who is not on the care team cannot see the patient to assign themselves.
+    assert client.post(url, headers=doc_a1.headers, json={
+        "staff_user_id": str(doc_a1.user_id)}).status_code == 404
+    # The hospital admin assigns doc_a1 as primary.
+    r = client.post(url, headers=ha.headers, json={
+        "staff_user_id": str(doc_a1.user_id), "is_primary": True})
+    assert r.status_code == 200
+    team = {m["staff_user_id"]: m for m in r.json()["care_team"]}
+    assert team[str(nurse.user_id)]["care_role"] == "nurse"
+    assert team[str(doc_a1.user_id)]["is_primary"] is True
+    # doc_a1 (now on the team) moves primary to doc_a2.
+    r = client.post(url, headers=doc_a1.headers, json={
+        "staff_user_id": str(doc_a2.user_id), "is_primary": True})
+    primaries = [m for m in r.json()["care_team"] if m["is_primary"]]
+    assert len(r.json()["care_team"]) == 3 and len(primaries) == 1
+    assert primaries[0]["staff_user_id"] == str(doc_a2.user_id)
+    # Only physicians can be primary; other hospitals' staff cannot be added.
+    assert client.post(url, headers=ha.headers, json={
+        "staff_user_id": str(nurse.user_id), "is_primary": True}).status_code == 422
+    assert client.post(url, headers=ha.headers, json={
+        "staff_user_id": str(doc_b.user_id)}).status_code == 422
+    assert client.post(url, headers=ha.headers, json={
+        "staff_user_id": str(ha.user_id)}).status_code == 422
+    # Removing doc_a2 revokes their access immediately.
+    assert client.get(f"{API}/patients/{pid}", headers=doc_a2.headers).status_code == 200
+    r = client.delete(f"{url}/{doc_a2.user_id}", headers=ha.headers)
+    assert r.status_code == 200
+    assert client.get(f"{API}/patients/{pid}", headers=doc_a2.headers).status_code == 404
+    assert client.delete(f"{url}/{doc_a2.user_id}", headers=ha.headers).status_code == 404
+
+
+def test_staff_see_only_assigned_patients(client: TestClient, two_hospitals, catalog) -> None:  # type: ignore[no-untyped-def]
+    a_id, _ = two_hospitals
+    doc1, doc2 = actor(client, "physician", a_id), actor(client, "physician", a_id)
+    nurse = actor(client, "nurse", a_id)
+    ha = actor(client, "hospital_admin", a_id)
+    pid = register(client, doc1.headers).json()["id"]
+    did = client.post(f"{API}/devices", headers=doc1.headers, json={
+        "device_model_id": str(catalog["crtd"]), "serial_number": "DEMO-SN-9",
+        "patient_id": pid, "implant_date": "2024-01-01"}).json()["id"]
+    # Same hospital, not on the care team: invisible everywhere.
+    for who in (doc2, nurse):
+        assert client.get(f"{API}/patients/{pid}", headers=who.headers).status_code == 404
+        assert client.get(f"{API}/patients", headers=who.headers).json()["total"] == 0
+        assert client.get(f"{API}/devices/{did}", headers=who.headers).status_code == 404
+        assert client.get(f"{API}/devices", headers=who.headers).json() == []
+        assert client.patch(f"{API}/patients/{pid}", headers=who.headers,
+                            json={"last_name": "X"}).status_code == 404
+        assert client.post(f"{API}/devices", headers=who.headers, json={
+            "device_model_id": str(catalog["lead"]), "serial_number": "DEMO-LD-9",
+            "patient_id": pid, "implant_date": "2024-01-01"}).status_code == 404
+    # The hospital admin sees the whole hospital registry.
+    assert client.get(f"{API}/patients", headers=ha.headers).json()["total"] == 1
+    assert client.get(f"{API}/devices/{did}", headers=ha.headers).status_code == 200
+    # Once assigned, the nurse can see the patient and the device.
+    client.post(f"{API}/patients/{pid}/care-team", headers=doc1.headers,
+                json={"staff_user_id": str(nurse.user_id)})
+    assert client.get(f"{API}/patients/{pid}", headers=nurse.headers).status_code == 200
+    assert client.get(f"{API}/devices/{did}", headers=nurse.headers).status_code == 200
+    # Unassigned stock devices (no patient, no PHI) stay visible to hospital staff.
+    stock = client.post(f"{API}/devices", headers=ha.headers, json={
+        "device_model_id": str(catalog["crtd"]), "serial_number": "DEMO-STOCK-1"}).json()
+    assert client.get(f"{API}/devices/{stock['id']}", headers=doc2.headers).status_code == 200
+
+
+def test_names_and_dob_encrypted_and_searchable(client: TestClient, two_hospitals) -> None:  # type: ignore[no-untyped-def]
+    doc = actor(client, "physician", two_hospitals[0])
+    pid = register(client, doc.headers, first_name="Mohammed", last_name="Al-Balushi",
+                   first_name_ar="مُحَمَّد", last_name_ar="البلوشي").json()["id"]
+    register(client, doc.headers, mrn="DEMO-0002", first_name="Mohammed",
+             last_name="Al-Harthi", national_id=None, date_of_birth="1970-01-01")
+    with engine.connect() as c:
+        dump = c.execute(text("SELECT p::text FROM patients p")).scalars().all()
+        tokens = c.execute(text("SELECT token_bidx FROM patient_search_tokens")).scalars().all()
+    blob = " ".join(dump)
+    for plain in ("Mohammed", "Balushi", "البلوشي", "1958-03-14"):
+        assert plain not in blob
+    assert tokens
+
+    def search(**params: str) -> list[str]:
+        r = client.get(f"{API}/patients", headers=doc.headers, params=params)
+        return [p["id"] for p in r.json()["items"]]
+
+    assert len(search(q="mohammed")) == 2
+    assert search(q="MOHAMMED balushi") == [pid]       # every word must match
+    assert search(q="محمد") == [pid]                    # diacritics folded
+    assert search(q="Balush") == []                     # whole words only (by design)
+    assert search(date_of_birth="1958-03-14") == [pid]
+    assert search(q="DEMO-0001") == [pid]               # MRN partial match still works
+    got = client.get(f"{API}/patients/{pid}", headers=doc.headers).json()
+    assert got["first_name"] == "Mohammed" and got["date_of_birth"] == "1958-03-14"
+    # Renaming rebuilds the search tokens.
+    client.patch(f"{API}/patients/{pid}", headers=doc.headers, json={"last_name": "Al-Rawahi"})
+    assert search(q="balushi") == [] and search(q="rawahi") == [pid]
 
 
 def test_patient_access_is_audited_without_phi(client: TestClient, two_hospitals) -> None:  # type: ignore[no-untyped-def]
@@ -138,6 +220,7 @@ def test_patient_access_is_audited_without_phi(client: TestClient, two_hospitals
     with SessionLocal() as s:
         rows = s.scalars(select(AuditLog).where(AuditLog.actor_user_id == doc.user_id)).all()
         actions = [r.action for r in rows]
+        assert "patient.care_team.assign" not in actions
         assert "patient.create" in actions and "patient.read" in actions
         assert "patient.search" in actions
         blob = " ".join(f"{r.details}" for r in rows)

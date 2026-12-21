@@ -20,15 +20,17 @@ AI module: interface stub in Phase 3, synthetic-data experiments only; no real-d
 | D-03 | Named clinical safety lead and sign-off process | Clinical sponsor | Engineering drafts, no clinical claims |
 | D-04 | Clinical record retention periods | Legal | No hard deletes |
 | D-05 | Add PostgreSQL row-level security now or in Phase 4 | Engineering | Phase 4 |
-| D-06 | Which further fields need field-level encryption (names, DOB) | Hospital security | Names/DOB not field-encrypted (needed for search) |
+| D-06 | Which further fields need field-level encryption (names, DOB) | Product owner | **Decided 2026-12-21:** names (EN/AR) and DOB encrypted; whole-word name search and exact DOB search via blind indexes (ADR-0006) |
 | D-07 | Device transfer between hospitals (patient moves) | Clinical + product | Serial is unique platform-wide; transfer not supported yet |
-| D-08 | Confirm role/permission matrix, especially nurse and physician scope (all hospital patients vs assigned only) | Clinical leads | Hospital-wide access for clinical staff, all reads audited |
+| D-08 | Confirm role/permission matrix, especially nurse and physician scope (all hospital patients vs assigned only) | Product owner | **Decided 2026-12-21:** physicians and nurses see only patients on their care team; hospital admins keep hospital-wide registry access (ADR-0007). Break-glass emergency access still to be designed (D-15) |
 | D-09 | Separate physician profile table (specialty, license verification) | Product | Use `users` + `license_number` |
 | D-10 | Move JWT signing to asymmetric keys (ES256) with rotation | Engineering | HS256 single-service |
 | D-11 | Password policy and SSO per hospital | Hospital IT | 12+ chars, 3 classes, TOTP |
 | D-12 | Patient identity verification for app onboarding | Hospital + legal | Hospital-issued invite code (Phase 2) |
 | D-13 | Push notification provider and PHI-free payload policy | Product | No PHI in push payloads |
 | D-14 | Which hospitals pilot, and their EHR/HIS integration needs | Business | None |
+| D-15 | Break-glass access for urgent care of a patient not on the clinician's care team (reason prompt, time limit, extra audit, admin review) | Clinical lead + product | Not available; a hospital admin or care-team physician must add the clinician |
+| D-16 | Should hospital admins keep full registry access, or see demographics only | Product owner | Full access (needed to manage care teams) |
 
 ## 3. External dependencies
 

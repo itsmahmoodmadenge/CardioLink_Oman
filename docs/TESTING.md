@@ -21,14 +21,14 @@ cd backend && ../.venv/bin/python -m pytest -q -k tenant   # subset
 ```
 Override the DB with `CARDIOLINK_DATABASE_URL`. The suite **drops and recreates** the `public` schema of that database, so never point it at real data.
 
-## 3. Sprint 1 test inventory (54 tests, 95% line coverage, CI gate 90%)
+## 3. Sprint 1 test inventory (56 tests, 96% line coverage, CI gate 90%)
 | File | Covers |
 |---|---|
 | test_health.py | /health, /ready, OpenAPI, security headers, 401 for unauthenticated |
 | test_crypto_logging.py | AES-GCM roundtrip and context binding, blind index normalisation, log redaction, production refuses dev secrets |
 | test_auth.py | MFA enrollment + verify, TOTP replay rejection, no tokens without MFA, generic errors, lockout, rate limiting, refresh rotation + reuse detection, logout, deactivation, auth audit without secrets |
 | test_hospitals_users.py | Hospital CRUD permissions and validation, own-hospital visibility, provisioning chain, hospital_id spoofing ignored, password policy, deactivation |
-| test_patients.py | Registration, encryption at rest, masking, duplicate MRN/NID, validation (no value echo), EN/AR search, NID exact search, pagination, **cross-hospital isolation**, platform admin denied, doctor assignment rules, audit without PHI, **no PHI in logs** |
+| test_patients.py | Care-team management and **same-hospital isolation between clinicians**, encrypted names/DOB with whole-word EN/AR and DOB search, registration, encryption at rest, masking, duplicate MRN/NID, validation (no value echo), EN/AR search, NID exact search, pagination, **cross-hospital isolation**, platform admin denied, doctor assignment rules, audit without PHI, **no PHI in logs** |
 | test_devices.py | Registration and patient link, one active generator (service + DB index), leads, explant/replace, duplicate serial across hospitals, assign flow, serial search, **cross-hospital isolation**, validation, catalogue permissions |
 | test_audit.py | Append-only trigger (UPDATE/DELETE/TRUNCATE), denial auditing, hospital-scoped audit reads |
 | test_db_roles.py | Runtime role cannot UPDATE/DELETE audit logs, TRUNCATE, run DDL or touch `alembic_version` (needs `CARDIOLINK_TEST_APP_ROLE`; CI provisions it) |

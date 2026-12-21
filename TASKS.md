@@ -17,6 +17,8 @@
 - [x] Password change endpoint
 - [x] Sprint review document
 - [ ] Password reset (needs verified channel, Phase 2)
+- [x] Apply D-06 (encrypt names/DOB) and D-08 (care-team access)
+- [ ] Break-glass access design (D-15)
 - [ ] Sprint demo + retro with the team
 - [ ] Clinical lead review of permission matrix (D-08)
 

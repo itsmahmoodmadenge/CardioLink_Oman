@@ -43,7 +43,7 @@ Rule: a module calls another module only through its `service.py` public functio
 | 2 | Users and roles | Implemented | Role matrix in `core/permissions.py` |
 | 3 | Hospitals | Implemented | Tenant root |
 | 4 | Patients | Implemented | Encrypted national ID / phone, search, doctor assignment |
-| 5 | Physicians | Implemented as users with role `physician` + `patient_doctors` | Separate profile table deferred (D-09) |
+| 5 | Physicians | Implemented as users with role `physician`; care teams in `patient_doctors` (physicians and nurses) | Separate profile table deferred (D-09) |
 | 6 | Devices | Implemented | Register, link to patient, explant |
 | 7 | Manufacturers | Implemented (catalogue) | |
 | 8 | Device models | Implemented (catalogue) | |
@@ -64,6 +64,7 @@ Rule: a module calls another module only through its `service.py` public functio
 - Every service query for clinical data filters by `CurrentUser.hospital_scope()`. The hospital comes from the authenticated user record, **never from the request body**.
 - Requests for another tenant's resource return **404**, not 403, so IDs from other hospitals cannot be probed.
 - `platform_admin` has no hospital scope and no patient/device permissions at all.
+- **Care-team access (D-08, ADR-0007):** physicians and nurses see only patients on whose care team they are (`patient_doctors`), and only those patients' devices (plus unassigned stock devices, which carry no PHI). Hospital admins see the whole hospital registry and manage care teams. A clinician who registers a patient joins the care team automatically.
 - Phase 4 adds PostgreSQL row-level security as a second, independent layer (D-05).
 
 ### 3.2 Authentication (ADR-0003)
@@ -77,8 +78,8 @@ Rule: a module calls another module only through its `service.py` public functio
 ### 3.3 Field-level encryption (ADR-0005)
 - AES-256-GCM with per-value random nonce and the column name bound as associated data, so a ciphertext cannot be moved between columns.
 - Exact-match search and uniqueness via HMAC-SHA256 "blind index" with a separate key. Device serial index is keyed per manufacturer.
-- Encrypted: national ID, phone, device serial, TOTP secret, (Phase 2/3) clinical notes and appointment notes.
-- Not field-encrypted: names and date of birth, which need partial search and sorting. They are protected by volume encryption, access control and audit (D-06 to confirm with hospital security).
+- Encrypted: patient names (EN/AR), date of birth, national ID, phone, device serial, TOTP secret, (Phase 2/3) clinical notes and appointment notes.
+- Name search uses per-hospital blind indexes of each normalised word (case, accents, Arabic diacritics and letter variants folded), so search matches **whole words only**; DOB search is exact. The registry is ordered by MRN because the database cannot sort encrypted names (ADR-0006).
 - Keys come from the environment today; production must use a KMS/HSM-backed secrets manager with envelope encryption and a key-version byte (already reserved as the first ciphertext byte).
 
 ### 3.4 Transactions and errors

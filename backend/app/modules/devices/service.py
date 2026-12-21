@@ -2,7 +2,7 @@ import uuid
 from datetime import date
 
 from fastapi import Request
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core import crypto
@@ -22,6 +22,8 @@ from app.modules.devices.schemas import (
     DeviceOut,
     ManufacturerCreate,
 )
+from app.modules.patients.service import access_clause as patient_access_clause
+from app.modules.patients.service import assigned_patient_ids, is_care_team_restricted
 
 SERIAL_CTX = "devices.serial_number"
 
@@ -93,12 +95,22 @@ def list_device_models(db: Session, manufacturer_id: uuid.UUID | None,
 
 def _scoped_patient(db: Session, actor: CurrentUser, patient_id: uuid.UUID) -> Patient:
     p = db.scalar(select(Patient).where(Patient.id == patient_id,
-                                        Patient.hospital_id == actor.hospital_scope()))
+                                        patient_access_clause(actor)))
     if p is None:
         raise NotFound("Patient not found")
     if not p.is_active:
         raise ValidationFailed("Patient record is inactive")
     return p
+
+
+def device_access_clause(actor: CurrentUser) -> ColumnElement[bool]:
+    """Hospital admins: all hospital devices. Care-team staff: unassigned stock devices plus
+    devices of patients on their care team (D-08)."""
+    clause = Device.hospital_id == actor.hospital_scope()
+    if is_care_team_restricted(actor):
+        clause = and_(clause, or_(Device.patient_id.is_(None),
+                                  Device.patient_id.in_(assigned_patient_ids(actor))))
+    return clause
 
 
 def _ensure_no_active_generator(db: Session, patient_id: uuid.UUID,
@@ -114,7 +126,7 @@ def _ensure_no_active_generator(db: Session, patient_id: uuid.UUID,
 def get_scoped(db: Session, actor: CurrentUser, device_id: uuid.UUID) -> Device:
     d = db.scalar(select(Device).options(
         joinedload(Device.device_model).joinedload(DeviceModel.manufacturer)).where(
-        Device.id == device_id, Device.hospital_id == actor.hospital_scope()))
+        Device.id == device_id, device_access_clause(actor)))
     if d is None:
         raise NotFound("Device not found")
     return d
@@ -171,7 +183,7 @@ def list_devices(db: Session, actor: CurrentUser, request: Request,
                  status: str | None = None) -> list[Device]:
     stmt = select(Device).options(
         joinedload(Device.device_model).joinedload(DeviceModel.manufacturer)).where(
-        Device.hospital_id == actor.hospital_scope())
+        device_access_clause(actor))
     if patient_id:
         stmt = stmt.where(Device.patient_id == patient_id)
     if status:
