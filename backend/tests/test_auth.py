@@ -22,10 +22,11 @@ def test_doctor_full_login_flow_with_mfa(client: TestClient) -> None:
     r = client.post(f"{API}/auth/login", json={"email": email, "password": PASSWORD})
     assert r.json()["status"] == "mfa_required" and r.json()["tokens"] is None
     # Replaying the code already used at enrollment is rejected...
+    # (Reuse the exact code string: recomputing it could cross a 30 s step boundary.)
     replay = client.post(f"{API}/auth/mfa/verify", json={
-        "mfa_token": r.json()["mfa_token"], "code": totp_code(tokens["_totp_secret"])})
+        "mfa_token": r.json()["mfa_token"], "code": tokens["_totp_code_used"]})
     assert replay.status_code == 401
-    # ...but the next time-step's code is accepted.
+    # ...but a code from a later time-step is accepted.
     ok = client.post(f"{API}/auth/mfa/verify", json={
         "mfa_token": r.json()["mfa_token"], "code": totp_code(tokens["_totp_secret"], 1)})
     assert ok.status_code == 200, ok.text

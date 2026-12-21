@@ -119,11 +119,13 @@ def login_with_mfa(client: TestClient, email: str, password: str = PASSWORD) -> 
     enroll = client.post(f"{API}/auth/mfa/enroll", json={"mfa_token": body["mfa_token"]})
     assert enroll.status_code == 200, enroll.text
     secret = enroll.json()["secret"]
+    code = totp_code(secret)
     v = client.post(f"{API}/auth/mfa/verify",
-                    json={"mfa_token": body["mfa_token"], "code": totp_code(secret)})
+                    json={"mfa_token": body["mfa_token"], "code": code})
     assert v.status_code == 200, v.text
     tokens: dict[str, Any] = v.json()
     tokens["_totp_secret"] = secret
+    tokens["_totp_code_used"] = code
     return tokens
 
 
