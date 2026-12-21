@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cardiolink_dev}
       POSTGRES_DB: cardiolink
     ports: ["5432:5432"]
-    volumes: [pgdata:/var/lib/postgresql/data, ./initdb:/docker-entrypoint-initdb.d:ro]
+    volumes: [pgdata:/var/lib/postgresql/data, ./initdb:/docker-entrypoint-initdb.d:ro, ./sql:/sql:ro]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cardiolink"]
       interval: 5s
@@ -17,10 +17,13 @@ services:
     build: ../backend
     env_file: ../.env
     environment:
-      CARDIOLINK_DATABASE_URL: postgresql+psycopg://cardiolink:${POSTGRES_PASSWORD:-cardiolink_dev}@db:5432/cardiolink
+      # Runtime uses the least-privilege role; migrations use the schema owner.
+      CARDIOLINK_DATABASE_URL: postgresql+psycopg://cardiolink_app:${APP_DB_PASSWORD:-cardiolink_app_dev}@db:5432/cardiolink
+      CARDIOLINK_MIGRATION_DATABASE_URL: postgresql+psycopg://cardiolink:${POSTGRES_PASSWORD:-cardiolink_dev}@db:5432/cardiolink
+      CARDIOLINK_APP_DB_ROLE: cardiolink_app
     depends_on:
       db: {condition: service_healthy}
     ports: ["8000:8000"]
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"
+    command: sh -c "alembic upgrade head && python -m app.db_grants && uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"
 volumes:
   pgdata:

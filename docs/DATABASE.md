@@ -177,6 +177,7 @@ erDiagram
 ## 5. Data retention and deletion
 Retention periods for clinical records in Oman must be confirmed (D-04). Until then: no hard deletes of clinical data via the API; deactivate instead.
 
-## 6. Database roles (production)
-- `cardiolink_owner`: owns schema, used only by migrations.
-- `cardiolink_app`: runtime role; `SELECT, INSERT` only on `audit_logs`; no DDL. (Local dev uses one role for simplicity.)
+## 6. Database roles
+- **Owner** (`cardiolink`): owns the schema; used only for migrations (`CARDIOLINK_MIGRATION_DATABASE_URL`).
+- **Runtime** (`cardiolink_app`): created once by an admin with `infrastructure/sql/create_app_role.sql`. After every migration run `python -m app.db_grants` (`CARDIOLINK_APP_DB_ROLE`), which grants row access only: no DDL, no TRUNCATE, `SELECT/INSERT` only on `audit_logs`, read-only `alembic_version`. Tested in `test_db_roles.py`.
+- docker-compose already runs the API as `cardiolink_app`. A single role still works for quick local dev.

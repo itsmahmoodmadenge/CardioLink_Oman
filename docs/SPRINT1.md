@@ -19,9 +19,9 @@ Status legend: ✅ done in this delivery · 🔜 remaining in Sprint 1
 | 9 | Devices: catalogue, registration, patient link, explant; one active generator rule | ✅ |
 | 10 | Audit: append-only triggers, denial auditing, hospital audit query; test suite (49 tests), ruff + mypy strict | ✅ |
 | 11 | DEMO seed, Docker/compose, dev scripts, README run instructions | ✅ |
-| 12 | CI pipeline (GitHub Actions: lint, type, test with PostgreSQL service); coverage report and threshold | 🔜 |
-| 13 | Hardening: separate DB roles (owner vs app) and grants; `audit_logs` INSERT/SELECT only; password change endpoint; review of permission matrix with clinical lead (D-08) | 🔜 |
-| 14 | Sprint review, demo with DEMO data, retro, Phase 2 backlog grooming | 🔜 |
+| 12 | CI pipeline (GitHub Actions: lint, type, test with PostgreSQL service); coverage report and 90% threshold | ✅ |
+| 13 | Hardening: separate DB roles (owner vs app) and grants; `audit_logs` INSERT/SELECT only; password change endpoint | ✅ (clinical review of permission matrix, D-08, still open) |
+| 14 | Sprint review document, Phase 2 backlog (`SPRINT1_REVIEW.md`); live demo and retro need the team | ✅ doc / 🔜 meeting |
 
 ## Acceptance criteria
 
@@ -37,5 +37,5 @@ Status legend: ✅ done in this delivery · 🔜 remaining in Sprint 1
 | Patient-device relationship works | link at registration, assign, explant/replace, `/patients/{id}/devices` tests | ✅ |
 | Role-based permissions work | provisioning chain, nurse/physician/platform-admin denial tests | ✅ |
 | Cross-hospital data access is prevented | `test_cross_hospital_patient_access_is_prevented`, `test_cross_hospital_device_access_prevented`, user/hospital/audit scoping tests | ✅ |
-| Automated tests pass | 49 passed | ✅ |
+| Automated tests pass | 54 passed locally and on GitHub Actions, coverage 95% (gate 90%) | ✅ |
 | OpenAPI documentation is available | `/api/v1/openapi.json`, `/docs`, `/redoc`; `test_openapi_available` | ✅ |

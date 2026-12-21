@@ -2,6 +2,14 @@
 
 Format: Keep a Changelog. Versions follow SemVer.
 
+## [0.1.1] - 2026-12-21 (Sprint 1 days 12-14)
+### Added
+- CI: coverage report (95%) with a 90% gate; coverage artifact; app-role provisioning step.
+- Least-privilege runtime DB role: `infrastructure/sql/create_app_role.sql`,
+  `python -m app.db_grants`, separate migration URL; docker-compose runs the API as that role.
+- `POST /api/v1/auth/password` (policy check, revokes all sessions, audited).
+- `docs/SPRINT1_REVIEW.md`. Tests: 54.
+
 ## [0.1.0] - 2026-12-21 (Sprint 1 foundation)
 ### Added
 - Repository structure, `.gitignore`, `.env.example`, dev scripts, docker-compose, CI workflow.

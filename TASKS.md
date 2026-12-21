@@ -11,10 +11,13 @@
 - [x] Users/roles, hospitals, patients, devices, audit query
 - [x] Tenant isolation tests for every resource
 - [x] DEMO seed, Docker, scripts
-- [ ] CI run on GitHub (workflow written, not yet run: no remote repository)
-- [ ] Coverage report and threshold
-- [ ] Separate DB owner/app roles and grants
-- [ ] Password change / reset endpoints
+- [x] CI on GitHub Actions (lint, mypy, tests on PostgreSQL)
+- [x] Coverage report and 90% gate
+- [x] Separate DB owner/app roles and grants
+- [x] Password change endpoint
+- [x] Sprint review document
+- [ ] Password reset (needs verified channel, Phase 2)
+- [ ] Sprint demo + retro with the team
 - [ ] Clinical lead review of permission matrix (D-08)
 
 ## Phase 2 (not started)

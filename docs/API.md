@@ -21,6 +21,7 @@ Base path `/api/v1`. The live, authoritative contract is the generated OpenAPI d
 | POST | /auth/refresh | anyone with refresh token | rotates; reuse of an old token revokes all sessions |
 | POST | /auth/logout | authenticated | revokes the given refresh session |
 | GET | /auth/me | authenticated | own profile |
+| POST | /auth/password | authenticated | `{current_password,new_password}`; revokes all refresh sessions |
 
 ### Users
 | Method | Path | Permission | Notes |

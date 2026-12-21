@@ -35,7 +35,7 @@ scripts/seed_demo.sh
 # 4. Run the API → http://localhost:8000/docs
 scripts/run_api.sh
 
-# 5. Lint + type-check + tests (49 tests, uses cardiolink_test, drops its schema)
+# 5. Lint + type-check + tests with coverage (54 tests, uses cardiolink_test, drops its schema)
 scripts/check.sh
 ```
 Or run the whole stack: `docker compose -f infrastructure/docker-compose.yml up --build`.

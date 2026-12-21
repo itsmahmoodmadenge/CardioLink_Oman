@@ -4,4 +4,4 @@ set -euo pipefail
 cd "$(dirname "$0")/../backend"
 ../.venv/bin/ruff check app tests alembic
 ../.venv/bin/mypy app
-../.venv/bin/python -m pytest -q -p no:warnings
+../.venv/bin/python -m pytest -q -p no:warnings --cov
