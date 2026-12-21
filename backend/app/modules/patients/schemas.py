@@ -50,10 +50,11 @@ class PatientUpdate(BaseModel):
     _dob = field_validator("date_of_birth")(_validate_dob)
 
 
-class AssignedDoctorOut(BaseModel):
+class CareTeamMemberOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    physician_id: uuid.UUID
+    staff_user_id: uuid.UUID
+    care_role: Literal["physician", "nurse"]
     is_primary: bool
     assigned_at: datetime
 
@@ -73,7 +74,7 @@ class PatientOut(BaseModel):
     preferred_language: str
     is_active: bool
     is_demo: bool
-    doctors: list[AssignedDoctorOut]
+    care_team: list[CareTeamMemberOut]
     created_at: datetime
     updated_at: datetime
 
@@ -85,6 +86,6 @@ class PatientPage(BaseModel):
     offset: int
 
 
-class AssignDoctorRequest(BaseModel):
-    physician_id: uuid.UUID
-    is_primary: bool = False
+class CareTeamAssignRequest(BaseModel):
+    staff_user_id: uuid.UUID = Field(description="An active physician or nurse in this hospital")
+    is_primary: bool = Field(False, description="Primary physician (physicians only)")

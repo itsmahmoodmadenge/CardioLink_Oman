@@ -9,6 +9,7 @@ import base64
 import hashlib
 import hmac
 import os
+import re
 import unicodedata
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -54,3 +55,32 @@ def blind_index(value: str, *, context: str) -> str:
 
 def mask(value: str, visible: int = 4) -> str:
     return "*" * max(len(value) - visible, 0) + value[-visible:]
+
+
+_AR_DIACRITICS = re.compile("[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]")
+_AR_FOLD = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه",
+                          "ؤ": "و", "ئ": "ي"})
+_SPLIT = re.compile(r"[\s\-'’.,]+")
+
+
+def normalize_name_token(word: str) -> str:
+    """Fold case, accents and Arabic diacritics/letter variants so equivalent spellings match."""
+    w = unicodedata.normalize("NFKC", word).strip().casefold()
+    w = _AR_DIACRITICS.sub("", w).translate(_AR_FOLD)
+    decomposed = unicodedata.normalize("NFKD", w)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def name_tokens(*names: str | None) -> set[str]:
+    """Normalised whole words of the given names (empty words dropped)."""
+    out: set[str] = set()
+    for name in names:
+        if name:
+            out.update(t for t in (normalize_name_token(p) for p in _SPLIT.split(name)) if t)
+    return out
+
+
+def name_token_index(token: str, *, hospital_id: str) -> str:
+    """Blind index of a normalised name token, scoped per hospital to limit cross-tenant linkage."""
+    msg = f"patients.name_token:{hospital_id}:{token}".encode()
+    return hmac.new(_key("blind_index_key"), msg, hashlib.sha256).hexdigest()

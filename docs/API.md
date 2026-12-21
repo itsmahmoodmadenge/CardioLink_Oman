@@ -43,10 +43,11 @@ Base path `/api/v1`. The live, authoritative contract is the generated OpenAPI d
 | Method | Path | Permission | Notes |
 |---|---|---|---|
 | POST | /patients | patient:create | registers in caller's hospital |
-| GET | /patients?q=&national_id=&limit=&offset= | patient:read | `q`: partial MRN or EN/AR name; `national_id`: exact via blind index |
+| GET | /patients?q=&national_id=&date_of_birth=&limit=&offset= | patient:read | `q`: partial MRN, or whole name words (EN/AR, all must match); `national_id`, `date_of_birth`: exact. Staff only see their care-team patients |
 | GET | /patients/{id} | patient:read | audited read |
 | PATCH | /patients/{id} | patient:update | |
-| POST | /patients/{id}/doctors | patient:assign_doctor | `{physician_id,is_primary}` |
+| POST | /patients/{id}/care-team | patient:manage_care_team | `{staff_user_id,is_primary}`; physician or nurse in this hospital; primary must be a physician |
+| DELETE | /patients/{id}/care-team/{staff_user_id} | patient:manage_care_team | removes access immediately |
 | GET | /patients/{id}/devices | device:read | |
 
 ### Device catalogue and devices
@@ -77,13 +78,13 @@ Base path `/api/v1`. The live, authoritative contract is the generated OpenAPI d
 | create hospital admin | ✓ | | | |
 | create physician/nurse | | ✓ | | |
 | user read / deactivate | ✓/✓ | ✓/✓ | ✓/ | |
-| patient create/read/update | | ✓ | ✓ | ✓ |
-| assign physician | | ✓ | ✓ | |
+| patient create/read/update | | ✓ (whole hospital) | ✓ (care team only) | ✓ (care team only) |
+| manage care team | | ✓ | ✓ (own patients) | |
 | catalogue read / manage | ✓/✓ | ✓/ | ✓/ | ✓/ |
-| device create/read/update | | ✓ | ✓ | ✓ |
+| device create/read/update | | ✓ (whole hospital) | ✓ (care-team patients + unassigned stock) | ✓ (same) |
 | audit read (own hospital) | | ✓ | | |
 
-Matrix is code in `backend/app/core/permissions.py`; clinical leads should confirm it (D-08).
+Matrix is code in `backend/app/core/permissions.py`; care-team scoping is in `patients/service.py` (`access_clause`).
 
 ## 4. Planned endpoints (not implemented)
 

@@ -45,8 +45,8 @@ Manufacturers planned for: Abbott, Medtronic, Boston Scientific, BIOTRONIK. **No
 |---|---|---|
 | `platform_admin` | CardioLink operator staff. Manages hospitals, reference data, hospital admins | No access to patient clinical data |
 | `hospital_admin` | Hospital administrator / device clinic manager | Own hospital: users, patients, devices |
-| `physician` | Electrophysiologist / cardiologist | Own hospital: patients, devices, reports, reviews |
-| `nurse` | Device clinic nurse / cardiac physiologist | Own hospital: patients, devices, reports (no sign-off) |
+| `physician` | Electrophysiologist / cardiologist | Patients on their care team, and those patients' devices, reports, reviews |
+| `nurse` | Device clinic nurse / cardiac physiologist | Patients on their care team (no sign-off) |
 | `patient` | Patient using the mobile app (Phase 2) | Own record only, physician-released content only |
 
 ### 2.2 Operating environment
@@ -100,8 +100,8 @@ Priority: **M** must, **S** should, **C** could. Phase in brackets.
 |---|---|---|---|
 | FR-PAT-01 | Register a patient in own hospital with MRN (unique per hospital), names (EN/AR), DOB, sex, optional national ID | M | 1 |
 | FR-PAT-02 | National ID encrypted at rest; exact-match lookup via keyed blind index; duplicates rejected per hospital | M | 1 |
-| FR-PAT-03 | Search patients by MRN, name, or national ID within own hospital, paginated | M | 1 |
-| FR-PAT-04 | Assign physicians to patients (`patient_doctors`) | M | 1 |
+| FR-PAT-03 | Search patients by partial MRN, whole name words (EN/AR), exact national ID or exact DOB, within the caller's accessible patients, paginated | M | 1 |
+| FR-PAT-04 | Manage each patient's care team (physicians and nurses). Physicians and nurses can access only patients on their care team; hospital admins access the whole hospital registry | M | 1 |
 | FR-PAT-05 | Every read and write of a patient record is audit logged | M | 1 |
 | FR-PAT-06 | Patient consents recorded (remote monitoring, data sharing, app access) | M | 2 |
 
@@ -159,7 +159,7 @@ The app must never display "Device is healthy" or equivalent derived from connec
 | ID | Requirement |
 |---|---|
 | NFR-SEC-01 | TLS 1.2+ for all traffic; HSTS on public endpoints |
-| NFR-SEC-02 | Encryption at rest (disk/volume) plus field-level encryption for national ID and device serial |
+| NFR-SEC-02 | Encryption at rest (disk/volume) plus field-level encryption for patient names, DOB, national ID, phone and device serial |
 | NFR-SEC-03 | No PHI in application logs; enforced by log redaction and tests |
 | NFR-SEC-04 | Hospital tenant isolation enforced in the service layer; PostgreSQL row-level security as second layer (Phase 4) |
 | NFR-PRF-01 | p95 API latency < 300 ms for registry reads at 10k patients |

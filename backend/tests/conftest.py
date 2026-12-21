@@ -38,7 +38,8 @@ API = "/api/v1"
 MUTABLE_TABLES = [
     "report_reviews", "device_events", "device_measurements", "device_reports",
     "transmissions", "integration_connections", "appointments", "consents", "devices",
-    "device_models", "manufacturers", "patient_doctors", "patients", "user_sessions", "users",
+    "device_models", "manufacturers", "patient_search_tokens", "patient_doctors", "patients",
+    "user_sessions", "users",
     "hospitals",
 ]
 

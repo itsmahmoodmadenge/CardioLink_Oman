@@ -21,8 +21,9 @@ erDiagram
   hospitals ||--o{ integration_connections : configures
   users ||--o{ user_sessions : has
   users ||--o| patients : "patient login (Phase 2)"
-  patients ||--o{ patient_doctors : "assigned to"
-  users ||--o{ patient_doctors : "physician"
+  patients ||--o{ patient_doctors : "care team"
+  users ||--o{ patient_doctors : "staff member"
+  patients ||--o{ patient_search_tokens : "name index"
   manufacturers ||--o{ device_models : makes
   device_models ||--o{ devices : "instance of"
   manufacturers ||--o{ devices : "serial namespace"
@@ -61,15 +62,20 @@ erDiagram
   patients { uuid id PK
     uuid hospital_id FK
     string mrn "UK with hospital_id"
-    string first_name
-    string last_name
-    date date_of_birth
+    bytea first_name_enc
+    bytea last_name_enc
+    bytea date_of_birth_enc
+    string dob_bidx
     bytea national_id_enc
     string national_id_bidx "UK with hospital_id" }
+  patient_search_tokens { uuid patient_id PK
+    string token_bidx PK
+    uuid hospital_id FK }
   patient_doctors { uuid id PK
     uuid patient_id FK
-    uuid physician_id FK
-    bool is_primary "partial UK" }
+    uuid staff_user_id FK
+    string care_role "physician or nurse"
+    bool is_primary "partial UK, physicians only" }
   manufacturers { uuid id PK
     string code UK
     string name }
@@ -154,8 +160,9 @@ erDiagram
 | hospitals | Tenant | `code` unique | Sprint 1 |
 | users | All accounts | email unique; CHECK role; CHECK platform_admin ⇔ no hospital | Sprint 1 |
 | user_sessions | Refresh sessions (added beyond the brief's table list; required for revocable refresh tokens) | token hash unique | Sprint 1 |
-| patients | Patient registry | (hospital, mrn) unique; (hospital, national_id_bidx) unique; (hospital, last_name) index | Sprint 1 |
-| patient_doctors | Physician assignment | (patient, physician) unique; partial unique index: one primary per patient | Sprint 1 |
+| patients | Patient registry; names and DOB encrypted (migration 0002) | (hospital, mrn) unique; (hospital, national_id_bidx) unique; (hospital, dob_bidx) index | Sprint 1 |
+| patient_search_tokens | Blind index of each normalised name word, per hospital | PK (patient, token); index (hospital, token) | Sprint 1 |
+| patient_doctors | Care team (physicians and nurses); drives staff access (D-08) | (patient, staff) unique; one primary per patient; primary must be a physician | Sprint 1 |
 | manufacturers | Catalogue | code unique | Sprint 1 |
 | device_models | Catalogue | (manufacturer, model_number) unique | Sprint 1 |
 | devices | Generators and leads | (manufacturer, serial_bidx) unique; partial unique: one active generator per patient; CHECK explant ≥ implant | Sprint 1 |

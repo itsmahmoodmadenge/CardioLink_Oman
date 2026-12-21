@@ -21,6 +21,7 @@ from app.core.db import SessionLocal
 from app.core.security import hash_password
 from app.models import Device, DeviceModel, Hospital, Manufacturer, Patient, PatientDoctor, User
 from app.models.enums import GENERATOR_TYPES, DeviceType
+from app.modules.patients import service as patients_svc
 
 PENDING_NOTE = ("PENDING: no official integration. Data only via manual upload or "
                 "structured import until an authorized interface is contracted and tested.")
@@ -92,24 +93,31 @@ def main() -> None:
                                is_demo=True)
             doctor = db.scalar(select(User).where(
                 User.email == f"physician.{slug}@demo.example.org"))
-            assert doctor is not None
+            nurse = db.scalar(select(User).where(
+                User.email == f"nurse.{slug}@demo.example.org"))
+            assert doctor is not None and nurse is not None
             mfr_codes = list(models)
             for p_idx, (mrn, fn, ln, fn_ar, ln_ar, dob, sex, nid) in enumerate(PATIENTS):
                 nid_h = f"{nid[:-1]}{h_idx}{nid[-1]}"
                 p = db.scalar(select(Patient).where(Patient.hospital_id == h.id,
                                                     Patient.mrn == mrn))
                 if p is None:
-                    p = Patient(hospital_id=h.id, mrn=mrn, first_name=fn, last_name=ln,
-                                first_name_ar=fn_ar, last_name_ar=ln_ar, date_of_birth=dob,
-                                sex=sex, is_demo=True,
-                                national_id_enc=crypto.encrypt(nid_h,
-                                                               context="patients.national_id"),
-                                national_id_bidx=crypto.blind_index(
-                                    nid_h, context="patients.national_id"))
+                    p = Patient(hospital_id=h.id, mrn=mrn, sex=sex, is_demo=True,
+                                first_name_enc=b"", last_name_enc=b"")
+                    patients_svc._set_dob(p, dob)
+                    patients_svc._set_national_id(p, nid_h)
                     db.add(p)
-                    db.flush()
-                    db.add(PatientDoctor(hospital_id=h.id, patient_id=p.id,
-                                         physician_id=doctor.id, is_primary=True))
+                    patients_svc._set_names(db, p, {"first_name": fn, "last_name": ln,
+                                                    "first_name_ar": fn_ar,
+                                                    "last_name_ar": ln_ar})
+                    # DEMO care team: the hospital's physician (primary) and nurse.
+                    db.add_all([
+                        PatientDoctor(hospital_id=h.id, patient_id=p.id,
+                                      staff_user_id=doctor.id, care_role="physician",
+                                      is_primary=True),
+                        PatientDoctor(hospital_id=h.id, patient_id=p.id,
+                                      staff_user_id=nurse.id, care_role="nurse"),
+                    ])
                 mfr = mfr_codes[(h_idx * 3 + p_idx) % len(mfr_codes)]
                 for dm in (models[mfr][0], models[mfr][4]):  # CRT-D generator + lead
                     serial = f"DEMO{h_idx}{p_idx}{dm.device_type[:2]}".replace("-", "")

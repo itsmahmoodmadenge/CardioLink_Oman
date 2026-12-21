@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query, Request, status
 
@@ -10,7 +11,7 @@ from app.modules.devices.service import list_devices
 from app.modules.devices.service import to_out as device_out
 from app.modules.patients import service
 from app.modules.patients.schemas import (
-    AssignDoctorRequest,
+    CareTeamAssignRequest,
     PatientCreate,
     PatientOut,
     PatientPage,
@@ -31,12 +32,15 @@ def register_patient(body: PatientCreate, request: Request, db: DbSession,
 def search_patients(request: Request, db: DbSession,
                     user: CurrentUser = Depends(require(Perm.PATIENT_READ)),
                     q: str | None = Query(None, min_length=1, max_length=100,
-                                          description="MRN or name (EN/AR), partial match"),
+                                          description="Partial MRN, or whole name words (EN/AR); "
+                                                      "every word must match"),
                     national_id: str | None = Query(None, max_length=20,
                                                     description="Exact match"),
+                    date_of_birth: date | None = Query(None, description="Exact match"),
                     limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0),
                     ) -> PatientPage:
-    rows, total = service.search_patients(db, user, request, q, national_id, limit, offset)
+    rows, total = service.search_patients(db, user, request, q, national_id,
+                                          date_of_birth, limit, offset)
     return PatientPage(items=[service.to_out(p) for p in rows], total=total, limit=limit,
                        offset=offset)
 
@@ -54,12 +58,23 @@ def update_patient(patient_id: uuid.UUID, body: PatientUpdate, request: Request,
     return service.to_out(service.update_patient(db, user, patient_id, body, request))
 
 
-@router.post("/{patient_id}/doctors", response_model=PatientOut)
-def assign_doctor(patient_id: uuid.UUID, body: AssignDoctorRequest, request: Request,
-                  db: DbSession,
-                  user: CurrentUser = Depends(require(Perm.PATIENT_ASSIGN_DOCTOR)),
-                  ) -> PatientOut:
-    return service.to_out(service.assign_doctor(db, user, patient_id, body, request))
+@router.post("/{patient_id}/care-team", response_model=PatientOut)
+def assign_care_team(patient_id: uuid.UUID, body: CareTeamAssignRequest, request: Request,
+                     db: DbSession,
+                     user: CurrentUser = Depends(require(Perm.PATIENT_MANAGE_CARE_TEAM)),
+                     ) -> PatientOut:
+    """Add a physician or nurse to the care team. Only care-team members (and hospital
+    admins) can see the patient."""
+    return service.to_out(service.assign_care_team(db, user, patient_id, body, request))
+
+
+@router.delete("/{patient_id}/care-team/{staff_user_id}", response_model=PatientOut)
+def remove_care_team_member(patient_id: uuid.UUID, staff_user_id: uuid.UUID, request: Request,
+                            db: DbSession,
+                            user: CurrentUser = Depends(require(Perm.PATIENT_MANAGE_CARE_TEAM)),
+                            ) -> PatientOut:
+    return service.to_out(
+        service.remove_care_team_member(db, user, patient_id, staff_user_id, request))
 
 
 @router.get("/{patient_id}/devices", response_model=list[DeviceOut])

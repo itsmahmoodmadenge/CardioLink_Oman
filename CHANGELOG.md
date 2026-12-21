@@ -2,6 +2,21 @@
 
 Format: Keep a Changelog. Versions follow SemVer.
 
+## [0.2.0] - 2026-12-21 (privacy decisions D-06, D-08)
+### Changed
+- Patient names (EN/AR) and date of birth are now encrypted. Name search matches whole words
+  (case, accents, Arabic diacritics and letter variants folded) through per-hospital blind
+  indexes; DOB search is exact; registry ordered by MRN. Migration 0002 encrypts existing rows
+  (and decrypts on downgrade).
+- Physicians and nurses can only access patients on their care team and those patients'
+  devices. Hospital admins keep whole-hospital access. A registering clinician joins the
+  care team automatically.
+- **Breaking API:** `POST /patients/{id}/doctors` → `POST /patients/{id}/care-team`
+  (`staff_user_id`, nurses allowed); new `DELETE /patients/{id}/care-team/{staff_user_id}`;
+  `doctors` → `care_team` in patient responses; new `date_of_birth` search parameter.
+### Added
+- ADR-0006, ADR-0007; decisions D-15 (break-glass) and D-16 recorded as open.
+
 ## [0.1.1] - 2026-12-21 (Sprint 1 days 12-14)
 ### Added
 - CI: coverage report (95%) with a 90% gate; coverage artifact; app-role provisioning step.

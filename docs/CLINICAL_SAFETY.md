@@ -43,6 +43,8 @@ Never show "Device is healthy", "All good", green ticks or similar based on conn
 | H-07 | Synthetic data mistaken for real | DEMO data in a real environment | `is_demo` everywhere; seed refuses production; DEMO banner | Mitigated in backend |
 | H-08 | Wrong unit interpretation | Unit conversion | Keep source unit; exact UCUM conversions only | Design control |
 | H-09 | Stale data shown as current | Missing timestamps | Source and receipt timestamps always displayed | Design control |
+| H-10 | Clinician cannot reach a patient's record in an urgent situation | Care-team-only access (D-08) | Hospital admin or care-team physician can add them; break-glass access to be designed (D-15) | Open |
+| H-11 | Wrong patient selected because name search is whole-word only | Encrypted names (D-06) | Show MRN, DOB and masked national ID in results; search by MRN or exact national ID | Design control |
 
 ## 6. AI module (roadmap only)
 - An interface for decision **support** only: trend summaries, data-quality flags, prioritisation suggestions, each shown with its basis and marked as non-diagnostic.
